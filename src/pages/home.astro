@@ -1,0 +1,228 @@
+---
+// Sin lógica del servidor
+---
+
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Home - Talleres Tecnológicos</title>
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+                font-family: "Segoe UI", sans-serif;
+                background: linear-gradient(135deg, #fdf2f2, #ead8d8);
+                min-height: 100vh;
+            }
+
+            .navbar {
+                background: linear-gradient(135deg, #850c0c, #b11d1d);
+                color: white;
+                padding: 20px 40px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            }
+
+            .navbar h1 {
+                margin: 0;
+                font-size: 24px;
+            }
+
+            .navbar button {
+                background: white;
+                color: #850c0c;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+                transition: all 0.3s;
+            }
+
+            .navbar button:hover {
+                background: #f5f5f5;
+                transform: scale(1.05);
+            }
+
+            .container {
+                max-width: 1200px;
+                margin: 40px auto;
+                padding: 0 20px;
+            }
+
+            .user-card {
+                background: white;
+                padding: 30px;
+                border-radius: 12px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+                margin-bottom: 30px;
+            }
+
+            .user-card h2 {
+                color: #850c0c;
+                margin-top: 0;
+            }
+
+            .user-info {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 15px;
+                margin-top: 20px;
+            }
+
+            .info-item {
+                padding: 15px;
+                background: #f8f8f8;
+                border-radius: 8px;
+                border-left: 4px solid #850c0c;
+            }
+
+            .info-item label {
+                display: block;
+                font-weight: bold;
+                color: #666;
+                margin-bottom: 5px;
+                font-size: 14px;
+            }
+
+            .info-item span {
+                display: block;
+                color: #333;
+                font-size: 16px;
+            }
+
+            .loading {
+                text-align: center;
+                padding: 60px;
+                color: #850c0c;
+                font-size: 18px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="navbar">
+            <h1>Talleres Tecnológicos</h1>
+            <button id="btnLogout">Cerrar Sesión</button>
+        </div>
+
+        <div class="container">
+            <div class="user-card">
+                <h2>Información del Usuario</h2>
+                <div id="userInfo" class="loading">Cargando información...</div>
+            </div>
+        </div>
+
+        <script>
+            import Swal from "sweetalert2";
+            import "sweetalert2/dist/sweetalert2.min.css";
+
+            window.addEventListener("DOMContentLoaded", async () => {
+                // Verificar si hay token
+                const token = localStorage.getItem("authToken");
+                const userStored = localStorage.getItem("user");
+
+                if (!token) {
+                    // No hay token, redirigir a login
+                    window.location.href = "/login";
+                    return;
+                }
+
+                // Mostrar información del usuario desde localStorage
+                if (userStored) {
+                    try {
+                        const user = JSON.parse(userStored);
+                        displayUserInfo(user);
+                    } catch (error) {
+                        console.error("Error al parsear usuario:", error);
+                    }
+                }
+
+                // Opcional: Verificar token con el servidor (comentado por ahora)
+                // Solo descomentar si tienes el endpoint /api/auth/user en tu backend
+                /*
+                try {
+                    const response = await fetch("/api/user", {
+                        method: "GET",
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                            "Content-Type": "application/json",
+                        },
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+
+                        // Actualizar información del usuario con datos del servidor
+                        if (data.user) {
+                            localStorage.setItem("user", JSON.stringify(data.user));
+                            displayUserInfo(data.user);
+                        }
+                    }
+                } catch (error) {
+                    console.error("Error al verificar token (no crítico):", error);
+                }
+                */
+
+                // Configurar botón de logout
+                const btnLogout = document.getElementById("btnLogout");
+                if (btnLogout) {
+                    btnLogout.addEventListener("click", () => {
+                        Swal.fire({
+                            title: "¿Cerrar sesión?",
+                            text: "¿Estás seguro que deseas cerrar sesión?",
+                            icon: "question",
+                            showCancelButton: true,
+                            confirmButtonColor: "#850c0c",
+                            cancelButtonColor: "#6c757d",
+                            confirmButtonText: "Sí, cerrar sesión",
+                            cancelButtonText: "Cancelar",
+                            heightAuto: false,
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                logout();
+                            }
+                        });
+                    });
+                }
+            });
+
+            function displayUserInfo(user: any) {
+                const userInfoDiv = document.getElementById("userInfo");
+                if (!userInfoDiv) return;
+
+                const roles = user.roles?.join(", ") || "Usuario";
+                const userId = user.id || user._id || "N/A";
+
+                userInfoDiv.innerHTML = `
+                    <div class="user-info">
+                        <div class="info-item">
+                            <label>ID</label>
+                            <span>${userId}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Nombre</label>
+                            <span>${user.name || "N/A"}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Correo Electrónico</label>
+                            <span>${user.email || "N/A"}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Roles</label>
+                            <span>${roles}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function logout() {
+                localStorage.removeItem("authToken");
+                localStorage.removeItem("user");
+                window.location.href = "/login";
+            }
+        </script>
+    </body>
+</html>
